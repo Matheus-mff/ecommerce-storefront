@@ -4,8 +4,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
-  useSyncExternalStore,
+  useState,
 } from "react";
 import type { CartItem } from "@/types/cart";
 import type { Order } from "@/types/order";
@@ -22,100 +23,73 @@ type OrderProviderProps = {
 };
 
 const ORDER_STORAGE_KEY = "ecommerce-storefront-orders";
-const ORDER_CHANGE_EVENT = "ecommerce-storefront-orders-change";
-const EMPTY_ORDERS = "[]";
 
 const OrderContext = createContext<OrderContextValue | undefined>(undefined);
 
-function subscribeToOrders(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(ORDER_CHANGE_EVENT, callback);
+function getStoredOrders(): Order[] {
+  const storedOrders = localStorage.getItem(ORDER_STORAGE_KEY);
 
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(ORDER_CHANGE_EVENT, callback);
-  };
-}
-
-function getOrdersSnapshot() {
-  return localStorage.getItem(ORDER_STORAGE_KEY) ?? EMPTY_ORDERS;
-}
-
-function getOrdersServerSnapshot() {
-  return EMPTY_ORDERS;
-}
-
-function parseOrders(snapshot: string): Order[] {
-  try {
-    const parsedOrders = JSON.parse(snapshot);
-
-    if (Array.isArray(parsedOrders)) {
-      return parsedOrders;
-    }
-  } catch {
+  if (!storedOrders) {
     return [];
   }
 
-  return [];
+  try {
+    const parsedOrders = JSON.parse(storedOrders);
+
+    return Array.isArray(parsedOrders) ? parsedOrders : [];
+  } catch {
+    return [];
+  }
 }
 
 function saveOrders(orders: Order[]) {
   localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orders));
-  window.dispatchEvent(new Event(ORDER_CHANGE_EVENT));
-}
-
-function subscribeToHydration() {
-  return () => {};
-}
-
-function getClientHydrationSnapshot() {
-  return true;
-}
-
-function getServerHydrationSnapshot() {
-  return false;
 }
 
 export function OrderProvider({ children }: OrderProviderProps) {
-  const ordersSnapshot = useSyncExternalStore(
-    subscribeToOrders,
-    getOrdersSnapshot,
-    getOrdersServerSnapshot,
-  );
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
 
-  const isHydrated = useSyncExternalStore(
-    subscribeToHydration,
-    getClientHydrationSnapshot,
-    getServerHydrationSnapshot,
-  );
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setOrders(getStoredOrders());
+      setIsHydrated(true);
+    });
 
-  const orders = useMemo(() => parseOrders(ordersSnapshot), [ordersSnapshot]);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
-  const createOrder = useCallback(
-    (items: CartItem[], total: number) => {
-      const order: Order = {
-        id: `EC-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        status: "confirmed",
-        total,
-        items: items.map((item) => ({
-          productId: item.productId,
-          slug: item.slug,
-          name: item.name,
-          price: item.price,
-          quantity: item.quantity,
-          image: item.image,
-        })),
-      };
+  const createOrder = useCallback((items: CartItem[], total: number) => {
+    const order: Order = {
+      id: `EC-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      status: "confirmed",
+      total,
+      items: items.map((item) => ({
+        productId: item.productId,
+        slug: item.slug,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        image: item.image,
+      })),
+    };
 
-      saveOrders([order, ...orders]);
+    setOrders((currentOrders) => {
+      const updatedOrders = [order, ...currentOrders];
 
-      return order;
-    },
-    [orders],
-  );
+      saveOrders(updatedOrders);
+
+      return updatedOrders;
+    });
+
+    return order;
+  }, []);
 
   const clearOrders = useCallback(() => {
+    setOrders([]);
     saveOrders([]);
   }, []);
 

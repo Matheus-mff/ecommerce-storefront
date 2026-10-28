@@ -6,7 +6,7 @@ import { Heart, PackageX, ShoppingBag, Star } from "lucide-react";
 import { useCart } from "@/features/cart/context/cart-context";
 import { useProduct } from "@/features/products/hooks/use-product";
 import { useWishlist } from "@/features/wishlist/context/wishlist-context";
-import { isProductRequestError } from "@/services/products-service";
+import { isProductRequestError } from "@/features/products/services/products-service";
 
 type ProductDetailsProps = {
   slug: string;

@@ -130,8 +130,12 @@ export function ProductsCatalog() {
         {!isPending && !isError && sortedProducts.length > 0 && (
           <>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {paginatedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {paginatedProducts.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  priority={index < 3}
+                />
               ))}
             </div>
 

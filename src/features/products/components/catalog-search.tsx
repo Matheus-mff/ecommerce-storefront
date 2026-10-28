@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function CatalogSearch() {
@@ -9,41 +9,27 @@ export function CatalogSearch() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const inputRef = useRef<HTMLInputElement>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const latestParamsRef = useRef(searchParams.toString());
-
   const search = searchParams.get("search") ?? "";
+  const category = searchParams.get("category") ?? "all";
   const searchParamsString = searchParams.toString();
 
-  useEffect(() => {
-    latestParamsRef.current = searchParamsString;
-  }, [searchParamsString]);
+  const [searchValue, setSearchValue] = useState(search);
+  const [previousCategory, setPreviousCategory] = useState(category);
+
+  if (category !== previousCategory) {
+    setPreviousCategory(category);
+    setSearchValue(search);
+  }
 
   useEffect(() => {
-    if (inputRef.current && document.activeElement !== inputRef.current) {
-      inputRef.current.value = search;
-    }
-  }, [search]);
+    const normalizedSearch = searchValue.trim();
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
-
-  function handleSearch(value: string) {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
+    if (normalizedSearch === search) {
+      return;
     }
 
-    timeoutRef.current = setTimeout(() => {
-      const params = new URLSearchParams(latestParamsRef.current);
-
-      const normalizedSearch = value.trim();
+    const timeout = setTimeout(() => {
+      const params = new URLSearchParams(searchParamsString);
 
       params.delete("page");
 
@@ -59,7 +45,11 @@ export function CatalogSearch() {
         scroll: false,
       });
     }, 350);
-  }
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [pathname, router, search, searchParamsString, searchValue]);
 
   return (
     <div className="relative w-full">
@@ -69,10 +59,9 @@ export function CatalogSearch() {
       />
 
       <input
-        ref={inputRef}
         type="search"
-        defaultValue={search}
-        onChange={(event) => handleSearch(event.target.value)}
+        value={searchValue}
+        onChange={(event) => setSearchValue(event.target.value)}
         placeholder="Search products"
         aria-label="Search products"
         className="w-full rounded-md border border-zinc-300 bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-950"
