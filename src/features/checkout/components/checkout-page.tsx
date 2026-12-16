@@ -73,7 +73,8 @@ export function CheckoutPage() {
         </h1>
 
         <p className="mt-3 text-sm text-zinc-500">
-          Demo checkout — no real payment will be processed.
+          Demo checkout — please use fictional personal and payment details. No
+          real payment will be processed.
         </p>
       </div>
 

@@ -44,6 +44,8 @@ function cartReducer(items: CartItem[], action: CartAction): CartItem[] {
       return action.items;
 
     case "add": {
+      if (action.product.stock <= 0) return items;
+
       const existingItem = items.find(
         (item) => item.productId === action.product.id,
       );

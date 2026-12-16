@@ -15,10 +15,15 @@ export function CatalogSearch() {
 
   const [searchValue, setSearchValue] = useState(search);
   const [previousCategory, setPreviousCategory] = useState(category);
+  const [previousSearch, setPreviousSearch] = useState(search);
 
-  if (category !== previousCategory) {
+  if (category !== previousCategory || search !== previousSearch) {
     setPreviousCategory(category);
-    setSearchValue(search);
+    setPreviousSearch(search);
+
+    if (category !== previousCategory || searchValue.trim() !== search) {
+      setSearchValue(search);
+    }
   }
 
   useEffect(() => {

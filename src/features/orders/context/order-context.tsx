@@ -51,15 +51,19 @@ export function OrderProvider({ children }: OrderProviderProps) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
+    const timeout = setTimeout(() => {
       setOrders(getStoredOrders());
       setIsHydrated(true);
-    });
+    }, 0);
 
-    return () => {
-      cancelAnimationFrame(frame);
-    };
+    return () => clearTimeout(timeout);
   }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+
+    saveOrders(orders);
+  }, [orders, isHydrated]);
 
   const createOrder = useCallback((items: CartItem[], total: number) => {
     const order: Order = {
@@ -77,20 +81,13 @@ export function OrderProvider({ children }: OrderProviderProps) {
       })),
     };
 
-    setOrders((currentOrders) => {
-      const updatedOrders = [order, ...currentOrders];
-
-      saveOrders(updatedOrders);
-
-      return updatedOrders;
-    });
+    setOrders((currentOrders) => [order, ...currentOrders]);
 
     return order;
   }, []);
 
   const clearOrders = useCallback(() => {
     setOrders([]);
-    saveOrders([]);
   }, []);
 
   const value = useMemo(

@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, PackageX, ShoppingBag, Star } from "lucide-react";
+import { Check, Heart, PackageX, ShoppingBag, Star } from "lucide-react";
 import { useCart } from "@/features/cart/context/cart-context";
 import { useProduct } from "@/features/products/hooks/use-product";
 import { useWishlist } from "@/features/wishlist/context/wishlist-context";
@@ -13,10 +14,12 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({ slug }: ProductDetailsProps) {
-  const { data: product, error, isPending, isError } = useProduct(slug);
+  const { data: product, isPending, isError, error } = useProduct(slug);
 
-  const { addItem } = useCart();
+  const { items, addItem, isHydrated } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
+
+  const [wasAddedToCart, setWasAddedToCart] = useState(false);
 
   if (isPending) {
     return (
@@ -24,7 +27,7 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
         <div className="grid animate-pulse gap-12 lg:grid-cols-2">
           <div className="aspect-square rounded-2xl bg-zinc-200" />
 
-          <div className="flex flex-col justify-center">
+          <div>
             <div className="h-4 w-24 rounded bg-zinc-200" />
             <div className="mt-4 h-10 w-3/4 rounded bg-zinc-200" />
             <div className="mt-5 h-4 w-36 rounded bg-zinc-200" />
@@ -57,7 +60,8 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
         </h1>
 
         <p className="mt-4 leading-7 text-zinc-600">
-          The product may have been removed, or the address may be incorrect.
+          The product may have been removed, renamed, or the address may be
+          incorrect.
         </p>
 
         <Link
@@ -70,7 +74,7 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
     );
   }
 
-  if (isError) {
+  if (isError || !product) {
     return (
       <section className="mx-auto max-w-2xl px-4 py-24 text-center sm:px-6 lg:px-8">
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-950">
@@ -78,7 +82,7 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
         </h1>
 
         <p className="mt-3 text-zinc-500">
-          Something went wrong while loading this product. Please try again.
+          Something went wrong while loading this product.
         </p>
       </section>
     );
@@ -86,6 +90,41 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
 
   const mainImage = product.images[0];
   const wishlisted = isWishlisted(product.id);
+
+  const quantityInCart =
+    items.find((item) => item.productId === product.id)?.quantity ?? 0;
+
+  const isOutOfStock =
+    product.availability === "out-of-stock" || product.stock <= 0;
+
+  const hasReachedStockLimit = quantityInCart >= product.stock;
+
+  const canAddToCart = isHydrated && !isOutOfStock && !hasReachedStockLimit;
+
+  let addToCartLabel = "Add to cart";
+
+  if (isOutOfStock) {
+    addToCartLabel = "Out of stock";
+  } else if (!isHydrated) {
+    addToCartLabel = "Loading cart...";
+  } else if (wasAddedToCart) {
+    addToCartLabel = "Added to cart";
+  } else if (hasReachedStockLimit) {
+    addToCartLabel = "Stock limit reached";
+  }
+
+  function handleAddToCart() {
+    if (!product || !canAddToCart) {
+      return;
+    }
+
+    addItem(product);
+    setWasAddedToCart(true);
+
+    setTimeout(() => {
+      setWasAddedToCart(false);
+    }, 1200);
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -103,7 +142,7 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
           )}
         </div>
 
-        <div className="flex flex-col justify-center">
+        <div>
           <p className="text-sm font-medium uppercase tracking-[0.18em] text-zinc-500">
             {product.brand}
           </p>
@@ -129,32 +168,37 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
           </p>
 
           <div className="mt-8 flex items-center gap-3">
-            <p className="text-2xl font-semibold text-zinc-950">
+            <span className="text-2xl font-semibold text-zinc-950">
               ${product.price.toFixed(2)}
-            </p>
+            </span>
 
             {product.originalPrice && (
-              <p className="text-lg text-zinc-400 line-through">
+              <span className="text-lg text-zinc-400 line-through">
                 ${product.originalPrice.toFixed(2)}
-              </p>
+              </span>
             )}
           </div>
 
           <p className="mt-3 text-sm text-zinc-500">
-            {product.availability === "out-of-stock"
-              ? "Out of stock"
-              : `${product.stock} available`}
+            {isOutOfStock ? "Out of stock" : `${product.stock} available`}
           </p>
 
           <div className="mt-8 flex gap-3">
             <button
               type="button"
-              onClick={() => addItem(product)}
-              disabled={product.availability === "out-of-stock"}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-300"
+              onClick={handleAddToCart}
+              disabled={!canAddToCart}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-medium text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-300 ${
+                wasAddedToCart ? "bg-zinc-700" : "bg-zinc-950 hover:bg-zinc-800"
+              }`}
             >
-              <ShoppingBag className="size-4" />
-              Add to cart
+              {addToCartLabel === "Added to cart" ? (
+                <Check className="size-4" />
+              ) : (
+                <ShoppingBag className="size-4" />
+              )}
+
+              {addToCartLabel}
             </button>
 
             <button
@@ -163,7 +207,6 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
               aria-label={
                 wishlisted ? "Remove from wishlist" : "Add to wishlist"
               }
-              aria-pressed={wishlisted}
               className="rounded-md border border-zinc-300 p-3 text-zinc-700 transition-colors hover:bg-zinc-100"
             >
               <Heart className={`size-5 ${wishlisted ? "fill-current" : ""}`} />
@@ -180,7 +223,6 @@ export function ProductDetails({ slug }: ProductDetailsProps) {
                   className="grid grid-cols-2 gap-4 py-3 text-sm"
                 >
                   <dt className="text-zinc-500">{specification.label}</dt>
-
                   <dd className="font-medium text-zinc-950">
                     {specification.value}
                   </dd>
