@@ -10,7 +10,7 @@ Este projeto de portfólio tem como foco a arquitetura front-end e a experiênci
 
 ## Demonstração Online
 
-Publicação pendente. Enquanto isso, o projeto pode ser executado localmente seguindo as [instruções de instalação](#como-executar-localmente).
+**Aplicação online:** [Acesse a loja virtual](https://ecommerce-storefront-rho.vercel.app/)
 
 > Esta é uma loja demonstrativa. Nenhuma compra ou pagamento real é processado. Utilize dados pessoais e de pagamento fictícios ao testar o checkout.
 

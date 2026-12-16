@@ -10,7 +10,7 @@ This portfolio project focuses on the front-end architecture and user experience
 
 ## Live Demo
 
-Deployment pending. In the meantime, the project can be run locally using the [setup instructions](#getting-started).
+**Live application:** [Visit the storefront](https://ecommerce-storefront-rho.vercel.app/)
 
 > This is a demonstration store. No real purchases or payments are processed. Please use fictional personal and payment details when testing the checkout.
 
